@@ -334,7 +334,7 @@ fn menu(u: &mut Ui, g: &Game) {
             )
         }
         Puzzles => {
-            for i in 0..30 {
+            for (i, &stars) in s.puzzles.iter().enumerate() {
                 let n = i % 6;
                 u.button(
                     Some(i),
@@ -348,7 +348,7 @@ fn menu(u: &mut Ui, g: &Game) {
                         "{} {} {}",
                         i + 1,
                         ["Guard", "Smash", "Bolt", "Bait", "Rush", "Flare"][n],
-                        "*".repeat(s.puzzles[i] as usize)
+                        "*".repeat(stars as usize)
                     ),
                 )
             }
