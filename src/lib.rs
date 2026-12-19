@@ -36,6 +36,7 @@ pub struct Save {
     pub weapon: usize,
     pub school: usize,
     pub difficulty: usize,
+    pub pace: usize,
     pub kids: bool,
     pub story: bool,
     pub style: usize,
@@ -69,6 +70,7 @@ impl Default for Save {
             weapon: 0,
             school: 0,
             difficulty: 1,
+            pace: 1,
             kids: false,
             story: false,
             style: 1,
@@ -96,6 +98,7 @@ impl Save {
             || s.school >= 6
             || s.unlocked >= 15
             || s.difficulty > 3
+            || s.pace > 3
             || s.style > 2
             || s.graphics > 3
             || s.target > 5

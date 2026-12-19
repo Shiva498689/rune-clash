@@ -1,6 +1,8 @@
 # Battle Plans
 
-Hold **Tab** or **LB**. Choose with 1–8, the mouse, or the right stick and South. Shift or RT swaps pages. Backspace removes the last card. Release to start. You have three seconds and a total of twelve seconds each round.
+Click **Plan** to pause the fight for as long as you need. Read the coaching tip and click **Use suggestion** or choose cards in order. Try **Undo** to replace the last move. Click **Run plan** when ready.
+
+For timed planning, hold **Tab** or **LB**. Choose with 1–8 or the right stick and South. Shift or RT swaps pages. Backspace removes the last card. Release to start. The standard timer gives you three seconds per plan and twelve seconds each round.
 
 A plan costs one Focus, or two with a special. You get one back every six seconds. **If attack** guards against a swing and strikes heavy otherwise. Choose it once per plan. In Loadout, save plans to F1–F4.
 

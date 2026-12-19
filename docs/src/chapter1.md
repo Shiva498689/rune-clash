@@ -4,7 +4,7 @@ Press a key or pick a button to see its action. Directions on the pad mean the l
 
 <div id="keys"></div><p id="action">Try J</p>
 
-Click to strike. Right click for a heavy. **G** grabs, **B** baits, **F** feints and **Q** spends Focus on Insight. Change keyboard bindings in Settings.
+Hover over the buttons for tips. Hold **Left** or **Right** to walk. Click **Light** or **Heavy** to approach and strike. Hold **Guard** to block. Try **Grab** against a blocking rival. Click **Insight** to spend Focus and see the next move.
 
 **Practice** · Tap I just before a swing.
 

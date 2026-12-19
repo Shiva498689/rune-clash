@@ -1,3 +1,4 @@
+mod panel;
 use super::*;
 use bevy::text::FontSize;
 const GOLD: u32 = 0xf7cb83;
@@ -26,7 +27,7 @@ impl Widget {
 #[derive(Component)]
 pub struct Index(usize);
 pub fn setup(mut c: Commands) {
-    for i in 0..110 {
+    for i in 0..160 {
         c.spawn((
             Index(i),
             Text::new(""),
@@ -781,25 +782,10 @@ fn hud(u: &mut Ui, g: &Game) {
             b.moves.get(id).map_or("Waiting", |m| m.0.as_str()),
         )
     }
-    u.rect(25., 618., 1230., 83., INK);
-    u.txt(35.,629.,1210.,18.,WHITE,format!("AD Move   W Jump   {} Light   {} Heavy   {} Kick   {} Guard   Space Dodge   U Cast   R Axe   O Skill   P Super",LABELS[s.binds[0]],LABELS[s.binds[1]],LABELS[s.binds[2]],LABELS[s.binds[4]]));
-    u.txt(
-        35.,
-        665.,
-        1210.,
-        14.,
-        ICE,
-        format!(
-            "Tab Plan  {:.1}s   /   F1-F4 Quick plans   /   Q Insight   /   Esc Pause    {}   {}",
-            g.budget,
-            if f.cooldown > 0 {
-                format!("Cooldown {:.1}", f.cooldown as f32 / 60.)
-            } else {
-                strip(&f.plan, b)
-            },
-            g.brain
-        ),
-    );
+    panel::draw(u, g);
+    if g.mouse_plan {
+        return;
+    }
     if d.training {
         u.rect(32., 203., 365., 106., INK);
         let m = &b.moves[f.action.min(17)];
@@ -829,7 +815,14 @@ fn hud(u: &mut Ui, g: &Game) {
                 )
             },
         );
-        u.txt(32., 273., 365., 15., GOLD, "V   Toggle attack volumes")
+        u.txt(
+            32.,
+            273.,
+            365.,
+            15.,
+            GOLD,
+            "Click Hitboxes to inspect reach",
+        )
     }
     if let Some(n) = d.puzzle {
         u.rect(300., 198., 680., 42., INK);
@@ -840,7 +833,7 @@ fn hud(u: &mut Ui, g: &Game) {
             18.,
             WHITE,
             format!(
-                "{}   /   Hold Tab. Deal {} damage in one plan.   {}s",
+                "{}   /   Click Plan. Deal {} damage in one plan.   {}s",
                 b.puzzles[n].0,
                 b.puzzles[n].2,
                 30 - d.ticks / 60
@@ -885,6 +878,20 @@ fn hud(u: &mut Ui, g: &Game) {
     if d.cine > 0 || d.clash > 0 {
         u.rect(0., 0., 1280., 115., INK);
         u.rect(0., 608., 1280., 112., INK);
+        if d.clash > 0 || (44..100).contains(&d.cine) {
+            u.button(
+                Some(28),
+                [400., 630., 480., 65.],
+                if d.clash > 0 {
+                    "Click five times!"
+                } else if d.actor == 0 {
+                    "Click to empower!"
+                } else {
+                    "Click to struggle!"
+                },
+            );
+            return;
+        }
         u.txt(
             200.,
             32.,
@@ -918,6 +925,10 @@ fn hud(u: &mut Ui, g: &Game) {
     }
     if let Some(i) = d.won {
         u.rect(310., 292., 660., 110., INK);
+        if g.finish > 0. {
+            u.button(Some(28), [340., 315., 600., 65.], "Click to finish!");
+            return;
+        }
         u.txt(
             310.,
             324.,

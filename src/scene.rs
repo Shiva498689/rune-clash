@@ -73,6 +73,22 @@ pub fn setup(
             })
         })
         .collect();
+    let mut backdrop = Mesh::from(Cuboid::default());
+    if let Some(bevy::mesh::VertexAttributeValues::Float32x3(positions)) =
+        backdrop.attribute(Mesh::ATTRIBUTE_POSITION)
+    {
+        let shades: Vec<[f32; 4]> = positions
+            .iter()
+            .map(|p| {
+                if p[1] > 0. {
+                    [0.025, 0.04, 0.13, 1.]
+                } else {
+                    [2.1, 1.35, 1.1, 1.]
+                }
+            })
+            .collect();
+        backdrop.insert_attribute(Mesh::ATTRIBUTE_COLOR, shades);
+    }
     let art = Art {
         meshes: vec![
             meshes.add(Cuboid::default()),
@@ -80,6 +96,7 @@ pub fn setup(
             meshes.add(Cone::default()),
             meshes.add(Cylinder::default()),
             meshes.add(Torus::new(0.47, 0.5)),
+            meshes.add(backdrop),
         ],
         mat,
         sounds: (0..5).map(|i| audio.add(tone(i))).collect(),
@@ -93,8 +110,8 @@ pub fn setup(
         Msaa::Off,
     ));
     for (xyz, brightness, color) in [
-        (Vec3::new(3., 7., 4.), 8400., Color::srgb(1., 0.85, 0.72)),
-        (Vec3::new(-3., 4., -4.), 10500., Color::srgb(0.48, 0.79, 1.)),
+        (Vec3::new(3., 7., 4.), 6900., Color::srgb(1., 0.83, 0.68)),
+        (Vec3::new(-3., 4., -4.), 12500., Color::srgb(0.42, 0.76, 1.)),
     ] {
         if cfg!(feature = "gl") && xyz.z < 0. {
             continue;
@@ -108,7 +125,18 @@ pub fn setup(
             Transform::from_translation(xyz).looking_at(Vec3::ZERO, Vec3::Y),
         ));
     }
-    for i in 0..520 {
+    for x in [-3.6, 3.6] {
+        c.spawn((
+            PointLight {
+                color: Color::srgb(1., 0.41, 0.13),
+                intensity: 14000.,
+                range: 5.,
+                ..default()
+            },
+            Transform::from_xyz(x, 1.45, -1.9),
+        ));
+    }
+    for i in 0..620 {
         c.spawn((
             Part(i),
             Mesh3d(art.meshes[0].clone()),
@@ -283,6 +311,14 @@ impl Painter {
         }
         self.rod(DARK, hip, chest, 0.46);
         self.ball(STEEL, chest, v(0.65, 0.58, 0.68));
+        for j in 0..3 {
+            let y = -0.14 - j as f32 * 0.085;
+            self.ball(
+                if j == 0 { GOLD } else { STEEL },
+                chest + v(0., y, 0.),
+                v(0.56 - 0.03 * j as f32, 0.13, 0.58),
+            );
+        }
         self.block(GOLD, hip + Vec3::Y * 0.08, v(0.54, 0.11, 0.55));
         let head = chest + v(0.055 * dir, 0.51, 0.);
         self.ball(DARK, head, v(0.47, 0.54, 0.45));
@@ -355,7 +391,8 @@ pub fn draw(
     let arena = if g.page == Title { 0 } else { g.arena };
     let glow = [ICE, 19, 23, 20][arena];
     let sky = [10, 16, 17, 18][arena];
-    p.block(sky, v(0., 5., -27.), v(100., 60., 1.));
+    p.add(5, sky, v(0., 6., -27.), v(100., 23., 1.), Quat::IDENTITY);
+    p.block(sky, v(0., 22., -28.), v(100., 12., 1.));
     p.ball(
         if arena == 2 { 23 } else { 12 },
         v(6.6, 5.7, -19.),
@@ -386,6 +423,36 @@ pub fn draw(
         p.block(glow, v(x, h * 0.57, -4.56), v(0.042, h * 0.55, 0.02));
         if i % 2 == 0 {
             p.ball(glow, v(x, h + 0.22, -5.), Vec3::splat(0.14))
+        }
+    }
+    for x in [-8.4, -3.6, 3.6, 8.4] {
+        let z = -2.4;
+        p.add(3, 13, v(x, 0.5, z), v(0.33, 1., 0.33), Quat::IDENTITY);
+        for (y, r, c) in [
+            (0.12, 0.61, 14),
+            (0.28, 0.41, GOLD),
+            (0.9, 0.42, GOLD),
+            (1., 0.68, 13),
+            (1.1, 0.72, GOLD),
+        ] {
+            p.add(3, c, v(x, y, z), v(r, 0.11, r), Quat::IDENTITY);
+        }
+        for i in 0..5 {
+            let a = i as f32 * 1.26;
+            let h = 0.38 + 0.16 * (t * 6. + a + x).sin();
+            p.add(
+                2,
+                23,
+                v(x + 0.15 * a.cos(), 1.12 + h * 0.4, z + 0.15 * a.sin()),
+                v(0.23, h, 0.23),
+                Quat::from_rotation_z(0.2 * (a + t * 3.).sin()),
+            );
+            let drift = (t * 0.55 + a).fract();
+            p.ball(
+                12,
+                v(x + a.sin() * 0.2 + drift * 0.24, 1.27 + drift, z),
+                Vec3::splat(0.035 * (1. - drift)),
+            );
         }
     }
     for x in [-5., 0., 5.] {
@@ -544,7 +611,7 @@ pub fn camera(g: Res<Game>, mut cam: Query<&mut Transform, With<View>>) {
     } else if title {
         4.1
     } else {
-        (d.distance() * 0.83 + 2.6).max(5.1)
+        (d.distance() * 0.78 + 2.75).max(5.85)
     };
     if d.cine > 0 {
         for &(frame, zoom) in &g.book.cuts {
@@ -559,8 +626,10 @@ pub fn camera(g: Res<Game>, mut cam: Query<&mut Transform, With<View>>) {
         0.
     };
     for mut tr in &mut cam {
-        *tr = Transform::from_xyz(center + shake, if title { 1.35 } else { 1.95 }, z)
-            .looking_at(v(center, 1.23, 0.), Vec3::Y)
+        *tr = Transform::from_xyz(center + shake, if title { 1.35 } else { 1.95 }, z).looking_at(
+            v(center, if g.page == Fight { 0.84 } else { 1.23 }, 0.),
+            Vec3::Y,
+        )
     }
 }
 pub fn audio(mut c: Commands, mut g: ResMut<Game>, art: Res<Art>, mut last: Local<f32>) {

@@ -65,6 +65,10 @@ pub(super) fn control(
         g.debug = !g.debug
     }
     if k(Escape) || p(Pad::Start) {
+        if g.mouse_plan {
+            g.close_panel();
+            return;
+        }
         match g.page {
             Fight => g.go(Page::Pause),
             Page::Pause => g.go(Fight),
@@ -118,6 +122,30 @@ pub(super) fn control(
         }
         return;
     }
+    let target = hovered.and_then(|n| g.widgets.iter().filter_map(|w| w.id).nth(n));
+    let pressed = if click { target } else { None };
+    if click {
+        g.held_button = target
+    }
+    if !mouse.pressed(MouseButton::Left) {
+        g.held_button = None
+    }
+    if g.handle_panel(pressed) {
+        return;
+    }
+    if g.mouse_plan {
+        return;
+    }
+    if pressed.is_some()
+        || keys.get_just_pressed().next().is_some()
+        || pad
+            .is_some_and(|v| v.get_just_pressed().next().is_some() || v.left_stick().length() > 0.2)
+    {
+        g.ready = false
+    }
+    if g.ready {
+        return;
+    }
     let key = |i: usize| KEYS[g.s.binds[i]];
     let mut walk = f32::from(keys.pressed(key(9)) || keys.pressed(ArrowRight))
         - f32::from(keys.pressed(key(10)) || keys.pressed(ArrowLeft));
@@ -125,6 +153,12 @@ pub(super) fn control(
         && v.left_stick().x.abs() > 0.25
     {
         walk = v.left_stick().x
+    }
+    if let Some(id @ (20 | 21)) = g.held_button.or(pressed) {
+        walk = if id == 20 { -1. } else { 1. };
+    }
+    if walk != 0. {
+        g.approach = None;
     }
     let forward = walk * g.d.f[0].dir > 0.1;
     let down = keys.pressed(KeyS) || keys.pressed(ArrowDown);
@@ -146,7 +180,7 @@ pub(super) fn control(
         }
     }
     let special = motion(&g.history, g.clock);
-    if g.finish > 0. && special == Some(14) && k(key(0)) {
+    if g.finish > 0. && (pressed == Some(28) || special == Some(14) && k(key(0))) {
         g.d.f[1].y = 2.;
         g.d.sound = 3;
         g.finish = 0.;
@@ -223,7 +257,7 @@ pub(super) fn control(
             g.plan.clear()
         }
     } else {
-        if (k(KeyW) || k(ArrowUp) || p(Pad::RightThumb))
+        if (k(KeyW) || k(ArrowUp) || p(Pad::RightThumb) || pressed == Some(22))
             && g.d.f[0].y == 0.
             && g.d.f[0].stun == 0
             && g.d.cine == 0
@@ -237,7 +271,7 @@ pub(super) fn control(
                 }
             }
         }
-        if k(KeyQ) && g.d.f[0].focus > 0 {
+        if (k(KeyQ) || pressed == Some(23)) && g.d.f[0].focus > 0 {
             g.d.insight = 100;
             g.d.f[0].focus -= 1
         }
@@ -260,11 +294,39 @@ pub(super) fn control(
                 action = Some(i)
             }
         }
-        if click {
+        if action.is_some() {
+            g.approach = None
+        }
+        if let Some(id @ 0..=17) = pressed {
+            g.approach = None;
+            if matches!(id, 0..=2 | 6 | 7 | 14 | 16 | 17) && g.d.cine == 0 && g.d.clash == 0 {
+                if !g.d.f[0].trace.is_empty() {
+                    g.d.input(id);
+                    g.d.f[0].buffer = None
+                }
+                g.approach = Some(id)
+            } else {
+                action = Some(id)
+            }
+        }
+        if pressed == Some(28) {
             action = Some(0)
         }
-        if mouse.just_pressed(MouseButton::Right) {
-            action = Some(1)
+        if let Some(id) = g.approach {
+            let f = &g.d.f[0];
+            let reach = match id {
+                17 => 1.28,
+                2 => 1.8,
+                14 => 2.8,
+                16 => 4.8,
+                _ => g.book.weapons[f.weapon(g.d.away(0))].1 - 0.1,
+            };
+            if g.d.distance() > reach {
+                walk = (g.d.f[1].x - f.x).signum()
+            } else if f.stun == 0 && f.action == IDLE {
+                action = Some(id);
+                g.approach = None
+            }
         }
         if let Some(mut id) = action {
             if id == 0
@@ -287,6 +349,7 @@ pub(super) fn control(
             }
         }
     }
-    let block = keys.pressed(KEYS[g.s.binds[4]]) || held(Pad::RightTrigger);
+    let block =
+        keys.pressed(KEYS[g.s.binds[4]]) || held(Pad::RightTrigger) || g.held_button == Some(4);
     g.tick(dt, walk, block)
 }

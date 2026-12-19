@@ -21,7 +21,9 @@ Choose **Ladder → Kael → Fight**. Pick **Play without AI download** to start
 | Quick plans | F1–F4 | D-pad |
 | Pause | Esc | Start |
 
-Mouse clicks select menu items and cards. In combat, left click strikes and right click swings heavy. During a cinematic, tap Light on the prompt. Use Q for Insight, V for training volumes and the backtick key for performance information.
+Every round waits for your first move. Click **Speed** to go from the default 50% to 25%. Further clicks cycle through 100%, 75% and 50%. Hover over a move for help. Hold a direction to walk, hold **Guard** to defend or click **Light** to approach and strike.
+
+Click **Plan** to freeze time. Try **Use suggestion**, change the sequence with Undo and the move cards, then click **Run plan**. You can also click a quick plan, use Insight, pause, toggle training hitboxes or click a cinematic prompt. The keyboard and gamepad shortcuts above are optional.
 
 ## Connect the AI
 

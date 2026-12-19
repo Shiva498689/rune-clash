@@ -1,5 +1,6 @@
 use bevy::prelude::*;
 use rune_clash::*;
+mod coaching;
 mod control;
 mod scene;
 use control::control;
@@ -42,6 +43,10 @@ struct Game {
     acc: f32,
     elapsed: f32,
     planning: bool,
+    mouse_plan: bool,
+    ready: bool,
+    held_button: Option<usize>,
+    approach: Option<usize>,
     plan: Vec<usize>,
     budget: f32,
     remaining: f32,
@@ -142,6 +147,10 @@ fn main() {
         acc: 0.,
         elapsed: 0.,
         planning: false,
+        mouse_plan: false,
+        ready: true,
+        held_button: None,
+        approach: None,
         plan: vec![],
         budget: 12.,
         remaining: 0.,
@@ -238,6 +247,9 @@ impl Game {
         self.bank = 0;
         self.plan.clear();
         self.planning = false;
+        self.mouse_plan = false;
+        self.held_button = None;
+        self.approach = None;
         self.widgets.clear()
     }
     fn begin(&mut self) {
@@ -247,6 +259,7 @@ impl Game {
     }
     fn round(&mut self) {
         self.go(Fight);
+        self.ready = true;
         self.acc = 0.;
         self.elapsed = 0.;
         self.remaining = 0.;
@@ -554,9 +567,13 @@ impl Game {
             }
             return;
         }
+        if self.ready || self.mouse_plan {
+            return;
+        }
         self.elapsed += dt;
         self.acc += dt
             * 60.
+            * [0.25, 0.5, 0.75, 1.][self.s.pace]
             * if self.planning {
                 if self.s.style == 2 { 0.05 } else { 0.15 }
             } else {
