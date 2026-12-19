@@ -96,6 +96,9 @@ pub fn setup(
         (Vec3::new(3., 7., 4.), 8400., Color::srgb(1., 0.85, 0.72)),
         (Vec3::new(-3., 4., -4.), 10500., Color::srgb(0.48, 0.79, 1.)),
     ] {
+        if cfg!(feature = "gl") && xyz.z < 0. {
+            continue;
+        }
         c.spawn((
             DirectionalLight {
                 illuminance: brightness,
