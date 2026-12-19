@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@mlc-ai/web-llm": "^0.2.89",
+    "esbuild": "^0.28.1"
+  }
+}

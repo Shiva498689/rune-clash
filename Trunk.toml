@@ -1,0 +1,5 @@
+[build]
+filehash = false
+inject_scripts = false
+[tools]
+wasm_bindgen = "0.2.129"

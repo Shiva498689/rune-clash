@@ -1,0 +1,100 @@
+name: Publish Rune Clash
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: rune-clash-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer: [webgpu, webgl]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.renderer }}
+          workspaces: |
+            .
+            docs/playground
+      - name: Set up WASM tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fLsS --retry 3 https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.129/wasm-bindgen-0.2.129-x86_64-unknown-linux-musl.tar.gz | tar xz -C "$RUNNER_TEMP/bin" --strip-components=1
+          curl -fLsS --retry 3 https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz | tar xz
+          echo "$PWD/binaryen-version_123/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Compile the primary renderer
+        if: matrix.renderer == 'webgpu'
+        run: |
+          curl -fLsS --retry 3 https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz | tar xz -C "$RUNNER_TEMP/bin"
+          curl -fLsS --retry 3 https://github.com/rust-lang/mdBook/releases/download/v0.5.4/mdbook-v0.5.4-x86_64-unknown-linux-gnu.tar.gz | tar xz -C "$RUNNER_TEMP/bin"
+          cargo fmt --check
+          cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
+          trunk build --release --public-url /rune-clash/
+          test -f dist/rune-clash.js
+          wasm-opt --all-features -Oz dist/rune-clash_bg.wasm -o dist/rune-clash_bg.wasm
+      - name: Compile WebGL2 fallback
+        if: matrix.renderer == 'webgl'
+        run: |
+          cargo build --locked --release --target wasm32-unknown-unknown --no-default-features --features gl --bin rune-clash
+          wasm-bindgen --target web --out-dir dist/gl --out-name rune-clash target/wasm32-unknown-unknown/release/rune-clash.wasm
+          wasm-opt --all-features -Oz dist/gl/rune-clash_bg.wasm -o dist/gl/rune-clash_bg.wasm
+      - uses: actions/setup-node@v4
+        if: matrix.renderer == 'webgpu'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Bundle WebLLM and the guide
+        if: matrix.renderer == 'webgpu'
+        run: |
+          npm ci --prefix web --ignore-scripts --no-audit
+          web/node_modules/.bin/esbuild web/ai_worker.js --bundle --format=esm --minify --outfile=dist/brain.js
+          mdbook build docs -d "$PWD/dist/guide"
+          sed -i '/window.onunload = function() { };/d' dist/guide/book-*.js
+          cargo build --locked --manifest-path docs/playground/Cargo.toml --target wasm32-unknown-unknown --release
+          wasm-bindgen --target web --out-dir dist/guide docs/playground/target/wasm32-unknown-unknown/release/playground.wasm
+          cp dist/index.html dist/404.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.renderer }}
+          path: dist/
+          retention-days: 2
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: dist
+      - name: Check the publication
+        run: |
+          test -s dist/guide/index.html
+          for path in dist/rune-clash_bg.wasm dist/gl/rune-clash_bg.wasm; do
+            test -s "$path"
+            test "$(gzip -c "$path" | wc -c)" -lt 40000000
+          done
+          du -ah dist | sort -rh | head
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

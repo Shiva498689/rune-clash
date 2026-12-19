@@ -1,0 +1,16 @@
+# Summary
+
+- [Getting started](README.md)
+- [Controls](chapter1.md)
+- [Fighting basics](chapter2.md)
+- [Heat and Overheat](chapter3.md)
+- [Battle Plans](chapter4.md)
+- [Reading the AI](chapter5.md)
+- [Weapons and specials](chapter6.md)
+- [Magic](chapter7.md)
+- [Crafting](chapter8.md)
+- [Secrets](chapter9.md)
+- [Kids mode](chapter10.md)
+- [AI and GPU tips](chapter11.md)
+- [FAQ](chapter12.md)
+- [Move tables](reference.md)

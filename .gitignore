@@ -1,0 +1,11 @@
+/target/
+/dist/
+/.local/
+/node_modules/
+*.gguf
+.env*
+/docs/book/
+/Rune Clash - Codex build prompt v6.md
+docs/playground/target/
+web/node_modules/
+/gl-build/

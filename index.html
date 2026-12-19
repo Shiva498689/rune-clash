@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rune Clash • The Shattered Realms</title>
+<link rel="icon" href="data:,">
+<link data-trunk rel="rust" data-bin="rune-clash" data-type="main" data-no-import data-keep-debug="false">
+<style>
+*{box-sizing:border-box}body,html,#arena{margin:0;width:100%;height:100%;overflow:hidden;background:#101627;color:#f7cb83;display:block}#arena{outline:none}
+#loading{position:fixed;inset:0;background:radial-gradient(ellipse at center,#243650,#101627 75%);display:grid;place-content:center;text-align:center;font:18px system-ui;letter-spacing:.08em}
+strong{font:clamp(28px,6vw,86px) Georgia;letter-spacing:.13em}progress{margin:32px auto;width:80%;height:6px;accent-color:#83ebe1}a{color:#83ebe1}
+</style>
+</head>
+<body>
+<div id="viewport" style="width:100%;height:100%"><canvas id="arena" tabindex="0" aria-label="Rune Clash"></canvas></div>
+<div id="loading"><strong>RUNE CLASH</strong><progress></progress><span id="status">Opening the gates…</span></div>
+<script type="module">
+const status=document.querySelector('#status'), canvas=document.querySelector('#arena');
+const params=new URLSearchParams(location.search);
+let gpu=false;
+try{gpu=!params.has("gl")&&!!await navigator.gpu?.requestAdapter({powerPreference:"high-performance"})}catch{}
+function failed(){
+ if(gpu){params.set("gl","1");location.replace("?"+params);return}
+ status.textContent="Unable to start WebGL2. Enable hardware acceleration and reload.";
+}
+window.addEventListener("unhandledrejection",e=>{if(document.querySelector("#loading")&&!String(e.reason).includes("control flow"))failed()});
+try{
+ status.textContent="Loading "+(gpu?"WebGPU":"WebGL2")+" arena…";
+ const {default:init}=await import(gpu?"./rune-clash.js":"./gl/rune-clash.js");
+ canvas.focus();await init();
+}catch(e){if(!String(e).includes("control flow")){console.error(e);failed()}}
+</script>
+</body></html>
